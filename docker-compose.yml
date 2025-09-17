@@ -1,47 +1,54 @@
+# docker-compose.test.yml
 version: "3.8"
 
 services:
-  db:
+  # Base de datos de prueba
+  db_test:
     image: postgres:15
     restart: always
     ports:
-      - "5433:5432"
+      - "5434:5432" # Puerto diferente para evitar conflictos
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 1234
-      POSTGRES_DB: backendlogin
+      POSTGRES_DB: backendlogin_test
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data-test:/var/lib/postgresql/data # Volumen diferente
 
-  backend:
+  # Backend de prueba
+  backend_test:
     build:
       context: ./backend-login
     restart: always
     ports:
-      - "5000:5000"
+      - "5001:5000" # Puerto diferente
     depends_on:
-      - db
+      - db_test
     environment:
-      DATABASE_URL: postgresql://postgres:1234@db:5432/backendlogin
+      DATABASE_URL: postgresql://postgres:1234@db_test:5432/backendlogin_test
     volumes:
       - ./backend-login:/usr/src/app
 
-  api:
+  # API de prueba
+  api_test:
     build:
       context: ./api-rest
     restart: always
     ports:
-      - "4000:4000"
+      - "4001:4000" # Puerto diferente
     volumes:
       - ./api-rest:/usr/src/app
     env_file:
       - ./api-rest/.env
 
-  cloudflared:
+  # Cloudflared de prueba
+  cloudflared_test:
     image: cloudflare/cloudflared:latest
-    container_name: cloudflared-dev
-    command: tunnel --url http://backend:5000
+    container_name: cloudflared-dev-test
+    command: tunnel --url http://backend_test:5000
     restart: unless-stopped
+    depends_on:
+      - backend_test
 
 volumes:
-  db-data:
+  db-data-test:
