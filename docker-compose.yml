@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15
+    restart: always
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: backendlogin
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend-login
+    restart: always
+    ports:
+      - "5000:5000"
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://postgres:1234@db:5432/backendlogin
+    volumes:
+      - ./backend-login:/usr/src/app
+
+  api:
+    build:
+      context: ./api-rest
+    restart: always
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./api-rest:/usr/src/app
+    env_file:
+      - ./api-rest/.env
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared-dev
+    command: tunnel --url http://backend:5000
+    restart: unless-stopped
+
+volumes:
+  db-data:
